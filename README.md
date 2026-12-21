@@ -32,7 +32,9 @@ installer=$(curl -fsSL https://raw.githubusercontent.com/igortabi/plasma-desktop
 
 The [installer](scripts/install-widget.sh) detects your distro, verifies the latest release against its published checksum, installs the required system packages with `sudo`, and installs or upgrades the widget for your user. On Arch and CachyOS, pacman performs a full system upgrade if dependencies are missing.
 
-Once it finishes, open **Add Widgets** and add **Desktop Media**. For YouTube, follow [Connect your browser](#3-connect-your-browser) to install the browser extension. Video pinning and local audio sync are available under [Optional companions](#optional-companions).
+On a first install, open **Add Widgets** and add **Desktop Media**. When upgrading, the installer reloads a running Plasma shell so the widget picks up the update. The desktop and panels may briefly disappear while Plasma reloads.
+
+For YouTube, follow [Connect your browser](#3-connect-your-browser) to install the browser extension. Video pinning and local audio sync are available under [Optional companions](#optional-companions).
 
 The steps below are also available for manual installation.
 

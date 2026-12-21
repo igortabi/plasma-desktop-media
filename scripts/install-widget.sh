@@ -6,6 +6,31 @@ fail() {
     exit 1
 }
 
+plasma_owner() {
+    busctl --user --timeout=2s call org.freedesktop.DBus /org/freedesktop/DBus \
+        org.freedesktop.DBus GetNameOwner s org.kde.plasmashell 2>/dev/null
+}
+
+reload_plasma() {
+    if systemctl --user is-active --quiet plasma-plasmashell.service 2>/dev/null; then
+        printf 'Reloading Plasma to apply the widget update…\n'
+        systemctl --user restart plasma-plasmashell.service
+        return
+    fi
+
+    local previous_owner current_owner
+    previous_owner=$(plasma_owner) || return 0
+    printf 'Reloading Plasma to apply the widget update…\n'
+    command -v kstart >/dev/null && kstart -- plasmashell --replace || return 1
+    for attempt in {1..20}; do
+        if current_owner=$(plasma_owner) && [[ $current_owner != "$previous_owner" ]]; then
+            return 0
+        fi
+        sleep 0.25
+    done
+    return 1
+}
+
 (( EUID != 0 )) || fail "Run this as your regular desktop user. The installer uses sudo for system packages."
 [[ $(uname -m) == x86_64 ]] || fail "The downloaded widget requires x86_64 Linux. See the README to build from source."
 
@@ -82,7 +107,13 @@ if [[ -f "$data_dir/plasma/plasmoids/local.desktop-media/metadata.json" ]]; then
 fi
 kpackagetool6 --type Plasma/Applet "$action" "$temp_dir/$widget"
 
-printf '\nDesktop Media is ready to add from Plasma’s Add Widgets menu.\n'
-printf 'Use the Plasma (Wayland) session. If an older copy is loaded, log out and back in.\n'
+if [[ $action == --upgrade ]]; then
+    if ! reload_plasma; then
+        printf 'Desktop Media was updated. Plasma could not reload automatically. Log out and back in to load it.\n' >&2
+    fi
+else
+    printf '\nAdd Desktop Media from Plasma’s Add Widgets menu.\n'
+fi
+printf 'Use the Plasma (Wayland) session.\n'
 printf 'For browser playback, install the Plasma Integration extension in your browser.\n'
 printf '%s\n' 'https://github.com/igortabi/plasma-desktop-media#3-connect-your-browser'

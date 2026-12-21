@@ -18,50 +18,123 @@ Customize the widget from **Configure Desktop Media → Appearance**. You can ch
 - Use **Audio sync** to match a short playback sample to the loaded lyrics. With automatic sync enabled, the widget listens once per new song and periodically rechecks regular YouTube videos for cuts and tempo changes. **Sync lyrics** lets you align the timing manually by selecting the line you hear.
 - With the optional Chromium extension, **Pin video** opens the playing YouTube video in Picture-in-Picture. For a YouTube Music track with a **Video** mode, switch to that mode before pinning.
 
-## Browser support
-
-| Browser | Playback controls, YouTube lyrics, and audio sync | Picture-in-Picture |
-| --- | --- | --- |
-| Firefox | [Plasma Integration for Firefox](https://addons.mozilla.org/firefox/addon/plasma-integration/) | Use Firefox’s built-in Picture-in-Picture control |
-| Brave, Chrome, Chromium, Edge, Vivaldi, and Opera | Plasma Integration for Chromium browsers | Optional Desktop Video Pin extension |
-| Spotify desktop app | Playback and lyrics through MPRIS, with optional audio sync | — |
-
-Install the `plasma-browser-integration` system package and the Plasma Integration extension in every browser you want the widget to see. The widget uses the browser-specific KDE media session when several browsers are open.
-
 ## Install from a download
 
-Download [the prebuilt widget](https://github.com/igortabi/plasma-desktop-media/releases/latest/download/plasma-desktop-media-linux-x86_64.plasmoid) for Linux x86_64. In Plasma, open **Add Widgets → Get New Widgets → Install Widget From Local File**, select the `.plasmoid`, and add **Desktop Media** to the desktop.
+The prebuilt widget is for x86_64 Linux running **KDE Plasma on Wayland** with Qt 6.8 or newer and LayerShellQt 6.6 or newer. To check your session, run `echo "$XDG_SESSION_TYPE"`. If it reports `x11`, log out and choose **Plasma (Wayland)** on the login screen. The release was tested on CachyOS with Plasma 6.8.4 and Qt 6.12.1.
 
-You can also install from a terminal:
+### 1. Install system packages
+
+Use the commands for your distro. The `plasma-browser-integration` package is needed for browser playback. If you only use the Spotify desktop app, you can omit it.
+
+**Arch Linux and CachyOS**
+
+```bash
+sudo pacman -Syu --needed kpackage layer-shell-qt qt6-declarative plasma-browser-integration
+```
+
+[Arch LayerShellQt package](https://archlinux.org/packages/extra/x86_64/layer-shell-qt/) · [Arch browser integration package](https://archlinux.org/packages/extra/x86_64/plasma-browser-integration/)
+
+**Fedora KDE Plasma Desktop 44 or newer**
+
+```bash
+sudo dnf install kf6-kpackage layer-shell-qt plasma-browser-integration
+```
+
+[Fedora KPackage package](https://packages.fedoraproject.org/pkgs/kf6-kpackage/kf6-kpackage/) · [Fedora LayerShellQt package](https://packages.fedoraproject.org/pkgs/layer-shell-qt/layer-shell-qt/) · [Fedora browser integration package](https://packages.fedoraproject.org/pkgs/plasma-browser-integration/plasma-browser-integration/)
+
+**Kubuntu 26.04 LTS**
+
+```bash
+sudo apt update
+sudo apt install kpackagetool6 qml6-module-org-kde-layershell plasma-browser-integration
+```
+
+[Ubuntu KPackage tool](https://packages.ubuntu.com/resolute/kpackagetool6) · [Ubuntu LayerShellQt QML package](https://packages.ubuntu.com/resolute/qml6-module-org-kde-layershell) · [Ubuntu browser integration package](https://packages.ubuntu.com/resolute/plasma-browser-integration)
+
+Debian 13 ships LayerShellQt 6.3, which lacks the screen-selection API this release uses for pinned windows. Use a Plasma environment with LayerShellQt 6.6 or newer. [Debian 13 LayerShellQt package](https://packages.debian.org/trixie/qml6-module-org-kde-layershell) · [LayerShellQt 6.6 API](https://github.com/KDE/layer-shell-qt/blob/v6.6.4/src/interfaces/window.h)
+
+### 2. Add the widget
+
+1. Download [plasma-desktop-media-linux-x86_64.plasmoid](https://github.com/igortabi/plasma-desktop-media/releases/latest/download/plasma-desktop-media-linux-x86_64.plasmoid).
+2. Right-click the desktop, choose **Enter Edit Mode → Add Widgets**, then choose **Get New Widgets → Install Widget From Local File**. Select the downloaded `.plasmoid`.
+3. Search for **Desktop Media** in **Add Widgets** and drag it onto the desktop or panel.
+
+If you prefer the terminal, open it in your download directory and run this as your regular user.
 
 ```bash
 kpackagetool6 --type Plasma/Applet --install ./plasma-desktop-media-linux-x86_64.plasmoid
 ```
 
-For an existing installation, use `--upgrade`. If Plasma still has an older copy loaded, log out and back in. The binary widget targets Qt 6.8 or newer and requires Plasma 6 on Wayland with its LayerShellQt QML module. The package was tested on Plasma 6.8.4 with Qt 6.12.1.
+For an existing installation, use `--upgrade` in place of `--install`. If Plasma still displays the old version, log out and back in.
 
-### Optional prebuilt companions
+### 3. Connect your browser
 
-Download and extract [the companion bundle](https://github.com/igortabi/plasma-desktop-media/releases/latest/download/plasma-desktop-media-companions-linux-x86_64.tar.gz), then run the installer for the features you want:
+Install KDE’s **Plasma Integration** extension in each browser you want the widget to control. It forwards the browser’s media session to Plasma for playback controls and YouTube track detection.
+
+| Browser | Official extension |
+| --- | --- |
+| Firefox | [Plasma Integration on Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/plasma-integration/) |
+| Chrome, Chromium, Brave, Vivaldi, and Opera | [Plasma Integration on the Chrome Web Store](https://chromewebstore.google.com/detail/plasma-integration/cimiefiiaegbelhefglklhhakcgmhkai) |
+| Microsoft Edge | [Plasma Integration on Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/plasma-integration/dnnckbejblnejeabhcmhklcaljjpdjeh) |
+
+1. Open the store link in your browser and choose **Add to Firefox**, **Add to Chrome**, or **Get**. Approve the installation when prompted.
+2. Restart the browser after installing the distro package and extension. Play a YouTube video and check that its title appears in Plasma’s **Media Player** system tray applet, then in **Desktop Media**.
+3. If Plasma Integration reports that it cannot connect to its host, check that `command -v plasma-browser-integration-host` finds it. For a Snap or Flatpak browser, consult KDE’s native messaging instructions for your package. [KDE Plasma Browser Integration](https://community.kde.org/Plasma/Browser_Integration)
+
+Spotify’s desktop app connects through MPRIS and needs no extension. Firefox can use its built-in Picture-in-Picture button. For the widget’s **Pin video** button in a Chromium browser, install **Desktop Video Pin** below.
+
+## Optional companions
+
+Download the [companion bundle](https://github.com/igortabi/plasma-desktop-media/releases/latest/download/plasma-desktop-media-companions-linux-x86_64.tar.gz) into the same directory and extract it.
 
 ```bash
+tar -xzf plasma-desktop-media-companions-linux-x86_64.tar.gz
 cd plasma-desktop-media-companions
-./install.sh --video-pin brave
+```
+
+### Pin YouTube video from the widget
+
+1. Install Python 3 if `python3 --version` fails. Use `sudo pacman -S --needed python` on Arch or CachyOS, `sudo dnf install python3` on Fedora, or `sudo apt install python3` on Kubuntu.
+2. From the extracted bundle, run `./install.sh --video-pin brave`, substituting your browser’s name from the table. The installer prints the full extension folder path.
+3. Open your browser’s extensions page, enable **Developer mode**, click **Load unpacked**, and select the printed folder. If **Desktop Video Pin** is already installed from a different folder, remove that copy first. Use a native browser package with its default profile location for the installer’s native messaging registration.
+4. In KDE **System Settings**, search for **KWin Scripts**, enable **Desktop Video Pin**, and apply the change. Play a YouTube video and click **Pin video** in the widget. For YouTube Music, switch to **Video** first if the track has that mode.
+
+| Browser | Installer name | Extensions page |
+| --- | --- | --- |
+| Brave | `brave` | `brave://extensions` |
+| Chrome | `chrome` | `chrome://extensions` |
+| Chromium | `chromium` | `chrome://extensions` |
+| Edge | `edge` | `edge://extensions` |
+| Vivaldi | `vivaldi` | `vivaldi://extensions` |
+| Opera | `opera` | `opera://extensions` |
+
+### Sync lyrics from local audio
+
+Install the playback capture tools and Python 3 for your distro.
+
+| Distro | Command |
+| --- | --- |
+| Arch Linux and CachyOS | `sudo pacman -S --needed libpulse python` |
+| Fedora KDE | `sudo dnf install pulseaudio-utils python3` |
+| Kubuntu | `sudo apt install pulseaudio-utils python3` |
+
+Run `pactl info` to confirm that PulseAudio or PipeWire’s PulseAudio service is reachable. The bundled audio executable requires glibc 2.43 or newer and libstdc++ with `GLIBCXX_3.4.32`. Check glibc with `getconf GNU_LIBC_VERSION`. If the runtime is older, follow [Build the audio helper locally](#build-the-audio-helper-locally) and keep using the prebuilt widget.
+
+```bash
 ./install.sh --audio-sync
 ```
 
-For Picture-in-Picture, replace `brave` with `chrome`, `chromium`, `edge`, `vivaldi`, or `opera` as appropriate. Load the unpacked extension from the path printed by the installer and enable the **Desktop Video Pin** KWin script. The audio bundle includes the model and a CPU build of Whisper. Its audio executable requires glibc 2.43 or newer and libstdc++ with `GLIBCXX_3.4.32`. If your distro has an older runtime, you can build the optional audio component locally using the source instructions below.
+Log out and back in to reload Plasma. Play a song with timed lyrics, turn on **Lyrics**, and try **Audio sync**. To start sync when a new track plays, enable **Automatically sync lyrics from audio** in the widget’s right-click menu.
 
 ## Build from source
 
-### Requirements
+Use the same Plasma, LayerShellQt, and browser requirements as the download. Install a C++17 toolchain, CMake, Git, and the Qt 6 Core, GUI, QML, and D-Bus development files.
 
-- KDE Plasma 6 on Wayland, with Plasma's MPRIS and browser integration components and the LayerShellQt QML module. Tested with Plasma 6.8 and Qt 6.12.
-- A C++17 compiler, CMake, and the Qt 6 Core, GUI, QML, and D-Bus development files.
-- A supported browser with Plasma Integration for YouTube playback metadata, or Spotify for desktop playback.
-- For optional local audio sync, Python 3, `pactl`, and `parec` with PulseAudio or PipeWire's PulseAudio compatibility service. The audio installer also uses `curl`, `tar`, and `sha256sum`.
-
-### Install
+| Distro | Build packages |
+| --- | --- |
+| Arch Linux and CachyOS | `sudo pacman -S --needed base-devel cmake git qt6-base qt6-declarative` |
+| Fedora KDE | `sudo dnf install gcc-c++ cmake make git qt6-qtbase-devel qt6-qtdeclarative-devel` |
+| Kubuntu | `sudo apt install build-essential cmake git qt6-base-dev qt6-declarative-dev` |
 
 ```bash
 git clone https://github.com/igortabi/plasma-desktop-media.git
@@ -69,23 +142,29 @@ cd plasma-desktop-media
 ./scripts/install.sh
 ```
 
-The installer builds the native Qt helper and installs the widget under `${XDG_DATA_HOME:-$HOME/.local/share}`. Log out and back in if Plasma hasn't picked up the installation. Then use **Enter Edit Mode → Add Widgets** and add **Desktop Media** to the desktop.
+The installer builds the native Qt helper and installs the widget under `${XDG_DATA_HOME:-$HOME/.local/share}`. Log out and back in if Plasma hasn't picked up the installation, then add **Desktop Media** from **Add Widgets**.
 
-### Enable local audio sync
+To build and register the Chromium video pin helper too, run `./scripts/install.sh --video-pin brave` with the installer name for your browser. Continue with the **Load unpacked** and **KWin Scripts** steps in [Pin YouTube video from the widget](#pin-youtube-video-from-the-widget).
+
+### Build the audio helper locally
+
+This builds only the optional audio helper. It works with either a downloaded or a locally built widget. Install the [playback capture tools](#sync-lyrics-from-local-audio) first, then install the toolchain for your distro.
+
+| Distro | Build packages |
+| --- | --- |
+| Arch Linux and CachyOS | `sudo pacman -S --needed base-devel cmake git curl` |
+| Fedora KDE | `sudo dnf install gcc-c++ cmake make git curl tar` |
+| Kubuntu | `sudo apt install build-essential cmake git curl` |
+
+From a terminal, clone the source and run the audio installer. If you already have the source checked out, open a terminal there and run the last command.
 
 ```bash
+git clone https://github.com/igortabi/plasma-desktop-media.git
+cd plasma-desktop-media
 ./scripts/install-audio-sync.sh
 ```
 
-This builds the Whisper CLI and installs an English model of about 57 MiB. Reload Plasma after installing it. Play a song with timed lyrics and turn on **Lyrics**. Use **Stop** to cancel a capture or toggle **Automatically sync lyrics from audio** in the widget's right-click menu.
-
-### Enable Picture-in-Picture on Chromium browsers
-
-```bash
-./scripts/install.sh --video-pin brave
-```
-
-Replace `brave` with your Chromium browser’s installer name. Open its extensions page, enable **Developer mode**, and choose **Load unpacked**. Select the extension directory printed by the installer. If you already have a copy of **Desktop Video Pin** loaded, replace it with this copy. In KDE System Settings, enable the **Desktop Video Pin** KWin script for window placement. The **Pin video** button uses the selected browser when the page provides a video. In Firefox, use the browser’s built-in Picture-in-Picture control.
+This compiles Whisper for your system and downloads an English model of about 57 MiB. Log out and back in to make the helper available to the widget.
 
 ## Privacy and timing
 

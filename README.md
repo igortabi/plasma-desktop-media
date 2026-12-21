@@ -2,6 +2,14 @@
 
 Desktop Media is a KDE Plasma 6 widget for Spotify and YouTube playback on Linux. It can pin playback controls above fullscreen windows, show scrolling karaoke lyrics, and sync those lyrics to browser or Spotify playback.
 
+## Preview
+
+| Karaoke player | Appearance settings |
+| --- | --- |
+| ![Pinned Desktop Media player with highlighted karaoke lyrics](docs/screenshots/karaoke-player.png) | ![Appearance settings for player colors, background opacity, lyric size, artwork, and automatic scrolling](docs/screenshots/appearance-settings.png) |
+
+Customize the widget from **Configure Desktop Media → Appearance**. You can change player and lyric colors, background opacity, lyric text size, album artwork visibility, and whether the lyrics pane follows the active line.
+
 ## Features
 
 - Pin the controls, drag them from a blank area, and drop them on either monitor. Drag the bottom-left corner to resize. The widget remembers its placement and size.

@@ -21,6 +21,15 @@ PlasmoidItem {
     readonly property bool lyricsEnabled: Plasmoid.configuration.showLyrics
     readonly property bool controlsPinned: Plasmoid.configuration.pinnedControls
     readonly property bool automaticAudioSync: Plasmoid.configuration.automaticAudioSync
+    readonly property color panelColor: Plasmoid.configuration.panelColor
+    readonly property color playerTextColor: Plasmoid.configuration.playerTextColor
+    readonly property color sungLyricColor: Plasmoid.configuration.sungLyricColor
+    readonly property color upcomingLyricColor: Plasmoid.configuration.upcomingLyricColor
+    readonly property color activeLineColor: Plasmoid.configuration.activeLineColor
+    readonly property real panelAlpha: Math.min(1, Math.max(0.3, Plasmoid.configuration.panelOpacity / 100))
+    readonly property int lyricTextSize: Math.min(28, Math.max(11, Plasmoid.configuration.lyricTextSize))
+    readonly property bool showArtwork: Plasmoid.configuration.showArtwork
+    readonly property bool followLyrics: Plasmoid.configuration.followLyrics
 
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
@@ -865,7 +874,7 @@ PlasmoidItem {
             height: widget.controlsPinned ? floatingControls.height : card.height
             visible: card.player !== null
             radius: 16
-            color: "#101722"
+            color: Qt.rgba(widget.panelColor.r, widget.panelColor.g, widget.panelColor.b, widget.panelAlpha)
             border.color: "#667c98"
 
             MouseArea {
@@ -935,13 +944,13 @@ PlasmoidItem {
                     QQC.Label {
                         Layout.fillWidth: true
                         text: "Now playing"
-                        color: "#f8fbff"
+                        color: widget.playerTextColor
                         font.bold: true
 
                     }
                     QQC.Label {
                         text: card.player?.identity ?? ""
-                        color: "#f8fbff"
+                        color: widget.playerTextColor
                         style: Text.Outline
                         styleColor: "#b0000000"
                     }
@@ -984,6 +993,7 @@ PlasmoidItem {
                     Layout.fillWidth: true
                     spacing: 10
                     Item {
+                        visible: widget.showArtwork
                         Layout.preferredWidth: 48
                         Layout.preferredHeight: 48
                         Rectangle { anchors.fill: parent; radius: 8; color: "#2b3f5b" }
@@ -1011,14 +1021,14 @@ PlasmoidItem {
                         QQC.Label {
                             Layout.fillWidth: true
                             text: card.player?.track || card.player?.identity || ""
-                            color: "#f8fbff"
+                            color: widget.playerTextColor
                             font.bold: true
                             elide: Text.ElideRight
                         }
                         QQC.Label {
                             Layout.fillWidth: true
                             text: card.player?.artist || card.player?.identity || ""
-                            color: "#e0e8f4"
+                            color: widget.playerTextColor
                             style: Text.Outline
                             styleColor: "#b0000000"
                             elide: Text.ElideRight
@@ -1068,7 +1078,7 @@ PlasmoidItem {
                         Layout.preferredWidth: 42
                         horizontalAlignment: Text.AlignRight
                         text: card.canSetVolume ? Math.round(card.volume * 100) + "%" : "—"
-                        color: "#e0e8f4"
+                        color: widget.playerTextColor
                         style: Text.Outline
                         styleColor: "#b0000000"
                     }
@@ -1091,7 +1101,7 @@ PlasmoidItem {
                     visible: widget.lyricsEnabled && card.youtubeSongs.length === 1 && card.backgroundSong
                     Layout.fillWidth: true
                     text: card.youtubeSong?.label ?? ""
-                    color: "#e0e8f4"
+                    color: widget.playerTextColor
                     elide: Text.ElideRight
                 }
 
@@ -1110,7 +1120,7 @@ PlasmoidItem {
                             : card.estimatedRecordingMatch && !card.manuallySynced ? "Estimated recording timing"
                             : card.activeLyric >= 0 && !card.timedLyrics[card.activeLyric]?.exactWords
                                 ? "Estimated word timing" : "")
-                        color: "#e0e8f4"
+                        color: widget.playerTextColor
                         elide: Text.ElideRight
                     }
 
@@ -1148,7 +1158,7 @@ PlasmoidItem {
                     QQC.ScrollBar.vertical: QQC.ScrollBar {}
 
                     function followLine(index: int): void {
-                        if (index < 0 || !visible || card.aligningLyrics)
+                        if (index < 0 || !visible || card.aligningLyrics || !widget.followLyrics)
                             return;
 
                         lyricScroll.stop();
@@ -1179,6 +1189,16 @@ PlasmoidItem {
                     onMovementStarted: lyricScroll.stop()
 
                     Connections {
+                        target: widget
+                        function onFollowLyricsChanged() {
+                            if (widget.followLyrics)
+                                syncedLyricsView.followLine(card.activeLyric);
+                            else
+                                lyricScroll.stop();
+                        }
+                    }
+
+                    Connections {
                         target: card
                         function onActiveLyricChanged() {
                             Qt.callLater(() => syncedLyricsView.followLine(card.activeLyric));
@@ -1203,13 +1223,14 @@ PlasmoidItem {
                         topPadding: 3
                         bottomPadding: 3
                         text: index === card.activeLyric
-                            ? Karaoke.markup(modelData.words, card.lyricPlayhead)
+                            ? Karaoke.markup(modelData.words, card.lyricPlayhead, String(widget.sungLyricColor), String(widget.upcomingLyricColor))
                             : Karaoke.escapeText(modelData.text)
                         textFormat: Text.StyledText
                         wrapMode: Text.Wrap
+                        font.pixelSize: widget.lyricTextSize
                         font.bold: index === card.activeLyric
-                        color: card.activeLyric >= 0 && index < card.activeLyric ? Karaoke.sungColor
-                            : index === card.activeLyric ? Karaoke.upcomingColor : "#b7c8df"
+                        color: card.activeLyric >= 0 && index < card.activeLyric ? widget.sungLyricColor
+                            : widget.upcomingLyricColor
                         MouseArea {
                             anchors.fill: parent
                             enabled: card.aligningLyrics && !!lyricLine.modelData.text
@@ -1219,7 +1240,7 @@ PlasmoidItem {
 
                         background: Rectangle {
                             radius: 5
-                            color: lyricLine.index === card.activeLyric && lyricLine.modelData.text ? "#233754" : "transparent"
+                            color: lyricLine.index === card.activeLyric && lyricLine.modelData.text ? widget.activeLineColor : "transparent"
                         }
                     }
                 }
@@ -1238,7 +1259,8 @@ PlasmoidItem {
                         textFormat: TextEdit.PlainText
                         wrapMode: TextEdit.Wrap
                         readOnly: true
-                        color: "#f8fbff"
+                        color: widget.playerTextColor
+                        font.pixelSize: widget.lyricTextSize
                         Accessible.name: "Track lyrics"
                     }
                 }

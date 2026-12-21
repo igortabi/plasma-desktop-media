@@ -34,5 +34,41 @@
             <label>Monitor used by the pinned media controls</label>
             <default></default>
         </entry>
+        <entry name="panelColor" type="String">
+            <label>Player background color</label>
+            <default>#101722</default>
+        </entry>
+        <entry name="playerTextColor" type="String">
+            <label>Player text color</label>
+            <default>#f8fbff</default>
+        </entry>
+        <entry name="sungLyricColor" type="String">
+            <label>Sung lyric color</label>
+            <default>#ffda75</default>
+        </entry>
+        <entry name="upcomingLyricColor" type="String">
+            <label>Upcoming lyric color</label>
+            <default>#e0e8f4</default>
+        </entry>
+        <entry name="activeLineColor" type="String">
+            <label>Active lyric line background color</label>
+            <default>#233754</default>
+        </entry>
+        <entry name="panelOpacity" type="Int">
+            <label>Player background opacity in percent</label>
+            <default>100</default>
+        </entry>
+        <entry name="lyricTextSize" type="Int">
+            <label>Lyric text size in pixels</label>
+            <default>16</default>
+        </entry>
+        <entry name="showArtwork" type="Bool">
+            <label>Show album artwork</label>
+            <default>true</default>
+        </entry>
+        <entry name="followLyrics" type="Bool">
+            <label>Scroll to the active lyric</label>
+            <default>true</default>
+        </entry>
     </group>
 </kcfg>

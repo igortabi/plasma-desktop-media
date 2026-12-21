@@ -85,11 +85,11 @@ function escapeText(text) {
 var sungColor = "#ffda75";
 var upcomingColor = "#e0e8f4";
 
-function markup(words, milliseconds) {
+function markup(words, milliseconds, sung = sungColor, upcoming = upcomingColor) {
     let result = "";
     for (const word of words) {
         if (milliseconds >= word.end) {
-            result += '<font color="' + sungColor + '">' + escapeText(word.text) + '</font>';
+            result += '<font color="' + sung + '">' + escapeText(word.text) + '</font>';
         } else if (milliseconds <= word.start) {
             result += escapeText(word.text);
         } else {
@@ -102,9 +102,9 @@ function markup(words, milliseconds) {
             const channel = (from, to) => Math.round(from + (to - from) * fraction).toString(16).padStart(2, "0");
             const colorValue = (color, index) => parseInt(color.slice(index, index + 2), 16);
             const tint = "#" + [1, 3, 5].map(index =>
-                channel(colorValue(upcomingColor, index), colorValue(sungColor, index))).join("");
-            result += '<font color="' + sungColor + '">' + escapeText(letters.slice(0, complete).join("")) + '</font>'
-                + '<font color="' + (fraction ? tint : upcomingColor) + '">' + escapeText(letters[complete] ?? "") + '</font>'
+                channel(colorValue(upcoming, index), colorValue(sung, index))).join("");
+            result += '<font color="' + sung + '">' + escapeText(letters.slice(0, complete).join("")) + '</font>'
+                + '<font color="' + (fraction ? tint : upcoming) + '">' + escapeText(letters[complete] ?? "") + '</font>'
                 + escapeText(letters.slice(complete + 1).join(""));
         }
     }

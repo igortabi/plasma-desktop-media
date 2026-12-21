@@ -6,6 +6,8 @@
 #include <QQmlEngine>
 #include <QQmlExtensionPlugin>
 #include <QScreen>
+#include <QTimer>
+#include <QUrl>
 
 class DisplayOutputs final : public QObject
 {
@@ -123,6 +125,47 @@ private:
     bool cancelled = false;
 };
 
+class FirefoxVideoPin final : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit FirefoxVideoPin(QObject *parent)
+        : QObject(parent)
+    {
+        timeout.setSingleShot(true);
+        timeout.setInterval(7000);
+        connect(&timeout, &QTimer::timeout, &process, &QProcess::kill);
+        connect(&process, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
+            timeout.stop();
+            const auto error = QString::fromUtf8(process.readAllStandardError()).trimmed();
+            Q_EMIT finished(code == 0 && status == QProcess::NormalExit ? QString()
+                : error.isEmpty() ? QStringLiteral("Firefox did not respond to the video pin request.") : error);
+        });
+        connect(&process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+            if (error == QProcess::FailedToStart) {
+                timeout.stop();
+                Q_EMIT finished(QStringLiteral("The Firefox video pin helper could not start."));
+            }
+        });
+    }
+
+    Q_INVOKABLE void pin(const QUrl &helper, const QString &service, const QString &url)
+    {
+        if (process.state() == QProcess::NotRunning) {
+            timeout.start();
+            process.start(helper.toLocalFile(), {service, url});
+        }
+    }
+
+Q_SIGNALS:
+    void finished(const QString &error);
+
+private:
+    QProcess process;
+    QTimer timeout;
+};
+
 class DesktopMediaOutputsPlugin final : public QQmlExtensionPlugin
 {
     Q_OBJECT
@@ -134,6 +177,10 @@ public:
         qmlRegisterSingletonType<DisplayOutputs>(uri, 1, 0, "DisplayOutputs",
             [](QQmlEngine *engine, QJSEngine *) -> QObject * {
                 return new DisplayOutputs(engine);
+            });
+        qmlRegisterSingletonType<FirefoxVideoPin>(uri, 1, 0, "FirefoxVideoPin",
+            [](QQmlEngine *engine, QJSEngine *) -> QObject * {
+                return new FirefoxVideoPin(engine);
             });
         qmlRegisterSingletonType<AudioSync>(uri, 1, 0, "AudioSync",
             [](QQmlEngine *engine, QJSEngine *) -> QObject * {

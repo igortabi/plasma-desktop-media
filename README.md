@@ -16,7 +16,7 @@ Customize the widget from **Configure Desktop Media → Appearance**. You can ch
 - Enable lyrics from LRCLIB. The player highlights and scrolls the active line. It uses word timestamps when available and labels estimated word timing.
 - On YouTube, use the video's music credits to find the song. Choose a song if the video credits several tracks. Named timestamps in the description can sync a song to the video. Shorter edits may use estimated timing until audio sync finds a match.
 - Use **Audio sync** to match a short playback sample to the loaded lyrics. With automatic sync enabled, the widget listens once per new song and periodically rechecks regular YouTube videos for cuts and tempo changes. **Sync lyrics** lets you align the timing manually by selecting the line you hear.
-- With the optional Chromium extension, **Pin video** opens the playing YouTube video in Picture-in-Picture. For a YouTube Music track with a **Video** mode, switch to that mode before pinning.
+- **Pin video** opens the playing YouTube video in Picture-in-Picture in Firefox on Plasma Wayland, or in a Chromium browser with the optional Desktop Video Pin extension. For a YouTube Music track with a **Video** mode, switch to that mode before pinning.
 
 ## Install from a download
 
@@ -95,7 +95,7 @@ Install KDE’s **Plasma Integration** extension in each browser you want the wi
 2. Restart the browser after installing the distro package and extension. Play a YouTube video and check that its title appears in Plasma’s **Media Player** system tray applet, then in **Desktop Media**.
 3. If Plasma Integration reports that it cannot connect to its host, check that `command -v plasma-browser-integration-host` finds it. For a Snap or Flatpak browser, consult KDE’s native messaging instructions for your package. [KDE Plasma Browser Integration](https://community.kde.org/Plasma/Browser_Integration)
 
-Spotify’s desktop app connects through MPRIS and needs no extension. See [Picture-in-Picture in Firefox](#picture-in-picture-in-firefox) for Firefox’s built-in controls. For the widget’s **Pin video** button in a Chromium browser, install **Desktop Video Pin** below.
+Spotify’s desktop app connects through MPRIS and needs no extension. See [Picture-in-Picture in Firefox](#picture-in-picture-in-firefox) for Firefox setup. For the widget’s **Pin video** button in a Chromium browser, install **Desktop Video Pin** below.
 
 ## Optional companions
 
@@ -108,13 +108,15 @@ cd plasma-desktop-media-companions
 
 ### Picture-in-Picture in Firefox
 
-The widget’s video icon shows the Firefox instructions when it detects a YouTube video playing in Firefox. Open Picture-in-Picture from the Firefox video tab using any of these controls.
+Install [Plasma Integration for Firefox](https://addons.mozilla.org/en-US/firefox/addon/plasma-integration/) and its system package, then play a YouTube video. Click **Pin video** in Desktop Media. The widget brings the playing tab forward and sends Firefox’s Picture-in-Picture shortcut after KWin confirms that Firefox has focus. This works in the Plasma Wayland session and uses the Firefox helper bundled with the widget.
+
+If Firefox cannot take focus or the shortcut is unavailable on your keyboard layout, open Picture-in-Picture from the video tab.
 
 - Press **Ctrl+Shift+]**.
 - **Shift-right-click** the YouTube video and choose **Watch in Picture-in-Picture**. Exit video fullscreen first if you use the menu.
 - Hover over the video and click Firefox’s Picture-in-Picture toggle. If the toggle is hidden, search for **Picture-in-Picture** in Firefox Settings and enable the video controls.
 
-On YouTube Music, switch to **Video** if there’s a **Song / Video** switch. Firefox uses its own Picture-in-Picture controls. [Mozilla’s Picture-in-Picture guide](https://support.mozilla.org/en-US/kb/about-picture-picture-firefox)
+On YouTube Music, switch to **Video** if there’s a **Song / Video** switch. [Mozilla’s Picture-in-Picture guide](https://support.mozilla.org/en-US/kb/about-picture-picture-firefox)
 
 ### Pin YouTube video from the widget in Chromium browsers
 
@@ -152,13 +154,13 @@ Log out and back in to reload Plasma. Play a song with timed lyrics, turn on **L
 
 ## Build from source
 
-Use the same Plasma, LayerShellQt, and browser requirements as the download. Install a C++17 toolchain, CMake, Git, and the Qt 6 Core, GUI, QML, and D-Bus development files.
+Use the same Plasma, LayerShellQt, and browser requirements as the download. Install a C and C++17 toolchain, CMake, Git, Qt 6 development files, and the Wayland development tools and Plasma protocol definitions.
 
 | Distro | Build packages |
 | --- | --- |
-| Arch Linux and CachyOS | `sudo pacman -S --needed base-devel cmake git qt6-base qt6-declarative` |
-| Fedora KDE | `sudo dnf install gcc-c++ cmake make git qt6-qtbase-devel qt6-qtdeclarative-devel` |
-| Kubuntu | `sudo apt install build-essential cmake git qt6-base-dev qt6-declarative-dev` |
+| Arch Linux and CachyOS | `sudo pacman -S --needed base-devel cmake git qt6-base qt6-declarative wayland plasma-wayland-protocols` |
+| Fedora KDE | `sudo dnf install gcc gcc-c++ cmake make git pkgconf-pkg-config qt6-qtbase-devel qt6-qtdeclarative-devel wayland-devel plasma-wayland-protocols-devel` |
+| Kubuntu | `sudo apt install build-essential cmake git pkg-config qt6-base-dev qt6-declarative-dev libwayland-dev libwayland-bin plasma-wayland-protocols` |
 
 ```bash
 git clone https://github.com/igortabi/plasma-desktop-media.git
@@ -192,7 +194,7 @@ This compiles Whisper for your system and downloads an English model of about 57
 
 ## Privacy and timing
 
-Enabling **Lyrics** sends track metadata to [LRCLIB](https://lrclib.net/docs). For YouTube, the widget fetches the public watch page to read its music credits. The Chromium extension connects to a local helper and uses the browser’s debugger permission to open Picture-in-Picture on the requested YouTube tab.
+Enabling **Lyrics** sends track metadata to [LRCLIB](https://lrclib.net/docs). For YouTube, the widget fetches the public watch page to read its music credits. The Chromium extension connects to a local helper and uses the browser’s debugger permission to open Picture-in-Picture on the requested YouTube tab. The Firefox helper sends the browser’s built-in shortcut through KWin when you click **Pin video**.
 
 Audio sync captures 12 seconds from the selected app's playback stream. It doesn't use the microphone or upload audio. The temporary sample and transcript are discarded after the attempt. Music with loud effects, dialogue, or repeated vocals may need manual alignment.
 

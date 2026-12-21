@@ -599,11 +599,29 @@ PlasmoidItem {
             onTriggered: card.videoPinStatus = ""
         }
 
+        Connections {
+            target: MonitorTools.FirefoxVideoPin
+            function onFinished(error: string): void {
+                if (error && card.browserId === "firefox") {
+                    card.videoPinStatus = error;
+                    firefoxPinHelp.open();
+                }
+            }
+        }
+
         function pinCurrentVideo(): void {
-            if (!canPinVideo || !youtubeVideo)
+            if (!youtubeVideo)
                 return;
 
             videoPinStatus = "";
+            if (browserId === "firefox") {
+                MonitorTools.FirefoxVideoPin.pin(Qt.resolvedUrl("OutputTools/desktop-firefox-pip"),
+                    browserSession.service, browserMediaUrl);
+                return;
+            }
+            if (!canPinVideo)
+                return;
+
             const address = "https://www.youtube.com/watch?v=" + youtubeVideo;
             const reply = DBus.SessionBus.asyncCall({
                 service: pinBridge.registered ? pinBridge.watchedService : legacyPinBridge.watchedService,
@@ -983,20 +1001,13 @@ PlasmoidItem {
                         visible: !!card.youtubeVideo
                         enabled: firefox || card.canPinVideo
                         icon.name: "view-restore"
-                        Accessible.name: firefox ? "How to open Picture-in-Picture in Firefox"
-                            : "Pin video above other windows"
+                        Accessible.name: "Pin video above other windows"
                         hoverEnabled: true
                         QQC.ToolTip.visible: hovered && !firefoxPinHelp.visible
-                        QQC.ToolTip.text: firefox ? Accessible.name
-                            : card.videoPinStatus || (card.canPinVideo
-                                ? "Pin this video in Picture-in-Picture"
-                                : "Load the Desktop Video Pin extension in this browser")
-                        onClicked: {
-                            if (firefox)
-                                firefoxPinHelp.open();
-                            else
-                                card.pinCurrentVideo();
-                        }
+                        QQC.ToolTip.text: card.videoPinStatus || (firefox || card.canPinVideo
+                            ? "Pin this video in Picture-in-Picture"
+                            : "Load the Desktop Video Pin extension in this browser")
+                        onClicked: card.pinCurrentVideo()
 
                         QQC.ToolTip {
                             id: firefoxPinHelp
@@ -1004,7 +1015,8 @@ PlasmoidItem {
                             x: parent.width - width
                             y: parent.height + 4
                             timeout: 12000
-                            text: "In Firefox, press Ctrl+Shift+] on the video tab, or Shift-right-click the video and choose Watch in Picture-in-Picture."
+                            text: (card.videoPinStatus ? card.videoPinStatus + "\n\n" : "")
+                                + "In Firefox, press Ctrl+Shift+] on the video tab, or Shift-right-click the video and choose Watch in Picture-in-Picture."
                             contentItem: QQC.Label {
                                 text: firefoxPinHelp.text
                                 wrapMode: Text.WordWrap

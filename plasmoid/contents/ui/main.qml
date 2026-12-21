@@ -868,6 +868,8 @@ PlasmoidItem {
         Rectangle {
             parent: moveHandle.dragging ? movePreview.contentItem
                 : widget.controlsPinned ? floatingControls.contentItem : card
+            // Keep the controls above the background drag area after reparenting.
+            z: 1
             x: moveHandle.dragging ? Math.max(0, (moveHandle.dragOutput?.width ?? width) - width - moveHandle.dragRight) : 0
             y: moveHandle.dragging ? moveHandle.dragTop : 0
             width: widget.controlsPinned ? floatingControls.width : card.width

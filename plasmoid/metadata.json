@@ -5,7 +5,7 @@
     "Name": "Desktop Media",
     "Description": "Playback and volume controls for Spotify and browser media",
     "Icon": "multimedia-player",
-    "Version": "1.2.1"
+    "Version": "1.2.2"
   },
   "X-Plasma-API-Minimum-Version": "6.0"
 }

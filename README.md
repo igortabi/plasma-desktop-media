@@ -95,7 +95,7 @@ Install KDE’s **Plasma Integration** extension in each browser you want the wi
 2. Restart the browser after installing the distro package and extension. Play a YouTube video and check that its title appears in Plasma’s **Media Player** system tray applet, then in **Desktop Media**.
 3. If Plasma Integration reports that it cannot connect to its host, check that `command -v plasma-browser-integration-host` finds it. For a Snap or Flatpak browser, consult KDE’s native messaging instructions for your package. [KDE Plasma Browser Integration](https://community.kde.org/Plasma/Browser_Integration)
 
-Spotify’s desktop app connects through MPRIS and needs no extension. Firefox can use its built-in Picture-in-Picture button. For the widget’s **Pin video** button in a Chromium browser, install **Desktop Video Pin** below.
+Spotify’s desktop app connects through MPRIS and needs no extension. See [Picture-in-Picture in Firefox](#picture-in-picture-in-firefox) for Firefox’s built-in controls. For the widget’s **Pin video** button in a Chromium browser, install **Desktop Video Pin** below.
 
 ## Optional companions
 
@@ -106,7 +106,17 @@ tar -xzf plasma-desktop-media-companions-linux-x86_64.tar.gz
 cd plasma-desktop-media-companions
 ```
 
-### Pin YouTube video from the widget
+### Picture-in-Picture in Firefox
+
+The widget’s video icon shows the Firefox instructions when it detects a YouTube video playing in Firefox. Open Picture-in-Picture from the Firefox video tab using any of these controls.
+
+- Press **Ctrl+Shift+]**.
+- **Shift-right-click** the YouTube video and choose **Watch in Picture-in-Picture**. Exit video fullscreen first if you use the menu.
+- Hover over the video and click Firefox’s Picture-in-Picture toggle. If the toggle is hidden, search for **Picture-in-Picture** in Firefox Settings and enable the video controls.
+
+On YouTube Music, switch to **Video** if there’s a **Song / Video** switch. Firefox uses its own Picture-in-Picture controls. [Mozilla’s Picture-in-Picture guide](https://support.mozilla.org/en-US/kb/about-picture-picture-firefox)
+
+### Pin YouTube video from the widget in Chromium browsers
 
 1. Install Python 3 if `python3 --version` fails. Use `sudo pacman -S --needed python` on Arch or CachyOS, `sudo dnf install python3` on Fedora, or `sudo apt install python3` on Kubuntu.
 2. From the extracted bundle, run `./install.sh --video-pin brave`, substituting your browser’s name from the table. The installer prints the full extension folder path.
@@ -158,7 +168,7 @@ cd plasma-desktop-media
 
 The installer builds the native Qt helper and installs the widget under `${XDG_DATA_HOME:-$HOME/.local/share}`. Log out and back in if Plasma hasn't picked up the installation, then add **Desktop Media** from **Add Widgets**.
 
-To build and register the Chromium video pin helper too, run `./scripts/install.sh --video-pin brave` with the installer name for your browser. Continue with the **Load unpacked** and **KWin Scripts** steps in [Pin YouTube video from the widget](#pin-youtube-video-from-the-widget).
+To build and register the Chromium video pin helper too, run `./scripts/install.sh --video-pin brave` with the installer name for your browser. Continue with the **Load unpacked** and **KWin Scripts** steps in [Pin YouTube video from the widget](#pin-youtube-video-from-the-widget-in-chromium-browsers).
 
 ### Build the audio helper locally
 

@@ -60,3 +60,7 @@ Audio sync captures 12 seconds from the selected app's playback stream. It doesn
 | `scripts/` | Build and per-user installation scripts |
 
 The repository includes the js-yaml distribution and its license. The separate audio installer fetches [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and its model from upstream.
+
+## License
+
+You may use, modify, fork, and share the project's code under the [MIT License with the Commons Clause](LICENSE). Keep the copyright and license notices when you redistribute it. The Commons Clause restricts selling the software and charging for a product or service whose value comes substantially from it. Third-party components retain their own license terms.

@@ -17,7 +17,16 @@ import wave
 RATE = 16000
 CAPTURE_SECONDS = 12
 WORD = re.compile(r"[^\W_]+(?:['’][^\W_]+)*", re.UNICODE)
-APPLICATIONS = {"brave": {"brave", "brave-browser"}, "spotify": {"spotify", "spotify-launcher"}}
+APPLICATIONS = {
+    "brave": {"brave", "brave-browser"},
+    "firefox": {"firefox", "firefox-bin", "firefox-esr", "librewolf", "librewolf-bin", "waterfox"},
+    "chrome": {"chrome", "google-chrome", "google-chrome-stable"},
+    "chromium": {"chromium", "chromium-browser"},
+    "edge": {"msedge", "microsoft-edge", "microsoft-edge-stable"},
+    "vivaldi": {"vivaldi", "vivaldi-bin", "vivaldi-stable"},
+    "opera": {"opera", "opera-bin"},
+    "spotify": {"spotify", "spotify-launcher"},
+}
 
 
 def pactl_list(kind):
@@ -197,7 +206,7 @@ def run(request):
     initiated = time.monotonic()
     application = request.get("app")
     if application not in APPLICATIONS:
-        raise ValueError("Audio sync supports Brave and Spotify.")
+        raise ValueError("This app is not supported by audio sync.")
     position = float(request["position"])
     rate = float(request["rate"])
     if not math.isfinite(position) or position < 0 or not 0.25 <= rate <= 4:

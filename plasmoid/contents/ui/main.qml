@@ -11,6 +11,7 @@ import org.kde.plasma.private.mpris as Mpris
 import org.kde.plasma.workspace.dbus as DBus
 import "Karaoke.js" as Karaoke
 import "YouTubeCredits.js" as YouTubeCredits
+import "BrowserSupport.js" as BrowserSupport
 import "OutputTools" as MonitorTools
 
 PlasmoidItem {
@@ -45,7 +46,7 @@ PlasmoidItem {
         property Mpris.PlayerContainer player: null
         property int playbackSequence: 0
 
-        readonly property string youtubeVideo: isBrave ? YouTubeCredits.videoId(browserMediaUrl) : ""
+        readonly property string youtubeVideo: browserId ? YouTubeCredits.videoId(browserMediaUrl) : ""
         readonly property string youtubeLookupKey: widget.lyricsEnabled ? youtubeVideo : ""
         property string requestedYouTubeVideo: ""
         property var youtubeRequest: null
@@ -214,7 +215,7 @@ PlasmoidItem {
             || (periodicAudioSync && (audioRecheckRequested
                 || playhead - lastAudioAttemptPosition >= (audioAlignment ? 26000 : 16000)))
         readonly property real firstVocalTime: timedLyrics.find(line => line.text)?.time ?? 0
-        readonly property bool audioSyncSupported: MonitorTools.AudioSync.available && (isBrave || isSpotify)
+        readonly property bool audioSyncSupported: MonitorTools.AudioSync.available && (!!browserId || isSpotify)
         readonly property bool canStartAudioSync: widget.lyricsEnabled && audioSyncSupported
             && !!lyricsRecording && timedLyrics.length > 0
             && player?.playbackStatus === Mpris.PlaybackStatus.Playing
@@ -299,7 +300,7 @@ PlasmoidItem {
             audioStartedAt = Date.now();
             audioPlaybackRate = player?.rate || 1;
             MonitorTools.AudioSync.start(JSON.stringify({
-                app: isBrave ? "brave" : "spotify",
+                app: browserId || "spotify",
                 position: audioStartedPosition,
                 rate: audioPlaybackRate,
                 speedHint: audioAlignment?.speed ?? 1,
@@ -551,29 +552,36 @@ PlasmoidItem {
             }
             player = (newest ?? pausedVideo)?.container ?? null;
         }
-        readonly property bool isBrave: /brave/i.test((player?.identity ?? "") + " " + (player?.desktopEntry ?? ""))
+        readonly property string browserId: BrowserSupport.browserId(player?.identity, player?.desktopEntry)
         readonly property bool isSpotify: /spotify/i.test((player?.identity ?? "") + " " + (player?.desktopEntry ?? ""))
-        property string browserMediaUrl: ""
-        readonly property bool supportedBrowserMedia: isYouTubeUrl(browserMediaUrl)
+        property var browserSessions: ({})
+        property bool browserRefreshPending: false
+        readonly property var browserSession: browserSessions[player?.kdePid] ?? null
+        readonly property string browserMediaUrl: browserSession?.url ?? ""
 
         function isYouTubeUrl(url: string): bool {
             return !!YouTubeCredits.videoId(url)
                 || /^https:\/\/(?:music\.|www\.|m\.)?youtube\.com(?:[/?#]|$)/i.test(url);
         }
 
-        function metadataUrl(metadata: var): string {
-            const url = (metadata?.value ?? metadata)?.["xesam:url"];
-            return String(url?.value ?? url ?? "");
-        }
-        readonly property bool canSetVolume: !!player && (isSpotify ||
-            (isBrave && player.kdePid > 0 && /^https:\/\/music\.youtube\.com\//i.test(browserMediaUrl)))
+        readonly property bool canSetVolume: !!player && (isSpotify
+            || (!!browserId && /^https:\/\/music\.youtube\.com\//i.test(browserMediaUrl)))
         readonly property real volume: player?.volume ?? 0
 
         DBus.DBusServiceWatcher {
             id: pinBridge
             busType: DBus.BusType.Session
+            watchedService: card.browserId ? "local.DesktopVideoPin." + card.browserId : ""
+        }
+
+        DBus.DBusServiceWatcher {
+            id: legacyPinBridge
+            busType: DBus.BusType.Session
             watchedService: "local.DesktopVideoPin"
         }
+
+        readonly property bool canPinVideo: pinBridge.registered
+            || (browserId === "brave" && legacyPinBridge.registered)
 
         property string videoPinStatus: ""
         Timer {
@@ -583,22 +591,22 @@ PlasmoidItem {
         }
 
         function pinCurrentVideo(): void {
-            if (!pinBridge.registered || !youtubeVideo)
+            if (!canPinVideo || !youtubeVideo)
                 return;
 
             videoPinStatus = "";
             const address = "https://www.youtube.com/watch?v=" + youtubeVideo;
             const reply = DBus.SessionBus.asyncCall({
-                service: "local.DesktopVideoPin",
+                service: pinBridge.registered ? pinBridge.watchedService : legacyPinBridge.watchedService,
                 path: "/VideoPin",
                 iface: "local.DesktopVideoPin",
-                member: "pinVideo",
-                arguments: [address],
-                signature: "(s)"
+                member: pinBridge.registered ? "pinBrowserVideo" : "pinVideo",
+                arguments: pinBridge.registered ? [address, browserSession.service] : [address],
+                signature: pinBridge.registered ? "(ss)" : "(s)"
             });
             function applyResult() {
                 if (reply.isError || reply.value === false) {
-                    card.videoPinStatus = "Brave did not accept the video pin request.";
+                    card.videoPinStatus = "The browser did not accept the video pin request.";
                     clearVideoPinStatus.restart();
                 }
             }
@@ -608,42 +616,64 @@ PlasmoidItem {
                 reply.finished.connect(applyResult);
         }
 
-        function refreshBrowserSession(): void {
-            const reply = DBus.SessionBus.asyncCall({
-                service: browserMedia.watchedService,
-                path: "/org/mpris/MediaPlayer2",
-                iface: "org.freedesktop.DBus.Properties",
-                member: "Get",
-                arguments: ["org.mpris.MediaPlayer2.Player", "Metadata"],
-                signature: "(ss)"
-            });
-            function applyMetadata() {
-                card.browserMediaUrl = reply.isError ? "" : card.metadataUrl(reply.value);
-            }
+        function whenFinished(reply: var, callback: var): void {
             if (reply.isFinished)
-                applyMetadata();
+                callback();
             else
-                reply.finished.connect(applyMetadata);
+                reply.finished.connect(callback);
         }
 
-        DBus.DBusServiceWatcher {
-            id: browserMedia
-            busType: DBus.BusType.Session
-            watchedService: "org.mpris.MediaPlayer2.plasma-browser-integration"
-            onRegisteredChanged: {
-                if (registered)
-                    card.refreshBrowserSession();
-                else
-                    card.browserMediaUrl = "";
-            }
+        function refreshBrowserSessions(): void {
+            if (browserRefreshPending)
+                return;
+
+            browserRefreshPending = true;
+            const names = DBus.SessionBus.asyncCall({
+                service: "org.freedesktop.DBus",
+                path: "/org/freedesktop/DBus",
+                iface: "org.freedesktop.DBus",
+                member: "ListNames"
+            });
+            whenFinished(names, () => {
+                if (names.isError) {
+                    browserRefreshPending = false;
+                    return;
+                }
+                const services = (names.value ?? []).filter(BrowserSupport.integrationService);
+                const found = {};
+                let remaining = services.length;
+                if (!remaining) {
+                    browserSessions = found;
+                    browserRefreshPending = false;
+                }
+                for (const service of services) {
+                    const reply = DBus.SessionBus.asyncCall({
+                        service: service,
+                        path: "/org/mpris/MediaPlayer2",
+                        iface: "org.freedesktop.DBus.Properties",
+                        member: "Get",
+                        arguments: ["org.mpris.MediaPlayer2.Player", "Metadata"],
+                        signature: "(ss)"
+                    });
+                    whenFinished(reply, () => {
+                        const session = reply.isError ? null : BrowserSupport.sessionMetadata(service, reply.value);
+                        if (session)
+                            found[session.pid] = session;
+                        if (--remaining === 0) {
+                            browserSessions = found;
+                            browserRefreshPending = false;
+                        }
+                    });
+                }
+            });
         }
 
         Timer {
             interval: 1500
-            running: browserMedia.registered
+            running: true
             repeat: true
             triggeredOnStart: true
-            onTriggered: card.refreshBrowserSession()
+            onTriggered: card.refreshBrowserSessions()
         }
 
         function setVolume(value: real): void {
@@ -658,8 +688,8 @@ PlasmoidItem {
                 required property Mpris.PlayerContainer container
                 required property bool isMultiplexer
                 readonly property string playerName: (container?.identity ?? "") + " " + (container?.desktopEntry ?? "")
-                readonly property bool youtubePlayer: /brave/i.test(playerName)
-                    && (container?.kdePid ?? 0) > 0 && card.supportedBrowserMedia
+                readonly property bool youtubePlayer: !!BrowserSupport.browserId(container?.identity, container?.desktopEntry)
+                    && card.isYouTubeUrl(card.browserSessions[container?.kdePid]?.url ?? "")
                 readonly property bool supportedPlayer: /spotify/i.test(playerName) || youtubePlayer
                 readonly property bool pausedVideo: !isMultiplexer && youtubePlayer
                     && container?.playbackStatus === Mpris.PlaybackStatus.Paused
@@ -937,15 +967,15 @@ PlasmoidItem {
                     }
                     QQC.ToolButton {
                         id: pinButton
-                        visible: !!card.youtubeVideo
-                        enabled: pinBridge.registered
+                        visible: !!card.youtubeVideo && card.browserId !== "firefox"
+                        enabled: card.canPinVideo
                         icon.name: "view-restore"
                         Accessible.name: "Pin video above other windows"
                         hoverEnabled: true
                         QQC.ToolTip.visible: hovered
-                        QQC.ToolTip.text: card.videoPinStatus || (pinBridge.registered
+                        QQC.ToolTip.text: card.videoPinStatus || (card.canPinVideo
                             ? "Pin this video in Picture-in-Picture"
-                            : "Load the Desktop Video Pin extension in Brave")
+                            : "Load the Desktop Video Pin extension in this browser")
                         onClicked: card.pinCurrentVideo()
                     }
                 }

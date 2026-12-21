@@ -1,6 +1,6 @@
 # Plasma Desktop Media
 
-Desktop Media is a KDE Plasma 6 widget for Spotify and YouTube playback on Linux. It can pin playback controls above fullscreen windows, show scrolling karaoke lyrics, and sync those lyrics to the audio playing in Brave or Spotify.
+Desktop Media is a KDE Plasma 6 widget for Spotify and YouTube playback on Linux. It can pin playback controls above fullscreen windows, show scrolling karaoke lyrics, and sync those lyrics to browser or Spotify playback.
 
 ## Features
 
@@ -8,7 +8,17 @@ Desktop Media is a KDE Plasma 6 widget for Spotify and YouTube playback on Linux
 - Enable lyrics from LRCLIB. The player highlights and scrolls the active line. It uses word timestamps when available and labels estimated word timing.
 - On YouTube, use the video's music credits to find the song. Choose a song if the video credits several tracks. Named timestamps in the description can sync a song to the video. Shorter edits may use estimated timing until audio sync finds a match.
 - Use **Audio sync** to match a short playback sample to the loaded lyrics. With automatic sync enabled, the widget listens once per new song and periodically rechecks regular YouTube videos for cuts and tempo changes. **Sync lyrics** lets you align the timing manually by selecting the line you hear.
-- With the optional Brave extension, **Pin video** opens the playing YouTube video in Picture-in-Picture. For a YouTube Music track with a **Video** mode, switch to that mode before pinning.
+- With the optional Chromium extension, **Pin video** opens the playing YouTube video in Picture-in-Picture. For a YouTube Music track with a **Video** mode, switch to that mode before pinning.
+
+## Browser support
+
+| Browser | Playback controls, YouTube lyrics, and audio sync | Picture-in-Picture |
+| --- | --- | --- |
+| Firefox | [Plasma Integration for Firefox](https://addons.mozilla.org/firefox/addon/plasma-integration/) | Use Firefox’s built-in Picture-in-Picture control |
+| Brave, Chrome, Chromium, Edge, Vivaldi, and Opera | Plasma Integration for Chromium browsers | Optional Desktop Video Pin extension |
+| Spotify desktop app | Playback and lyrics through MPRIS, with optional audio sync | — |
+
+Install the `plasma-browser-integration` system package and the Plasma Integration extension in every browser you want the widget to see. The widget uses the browser-specific KDE media session when several browsers are open.
 
 ## Install from a download
 
@@ -28,11 +38,11 @@ Download and extract [the companion bundle](https://github.com/igortabi/plasma-d
 
 ```bash
 cd plasma-desktop-media-companions
-./install.sh --brave-video-pin
+./install.sh --video-pin brave
 ./install.sh --audio-sync
 ```
 
-For Picture-in-Picture, load the unpacked extension from the path printed by the installer and enable the **Desktop Video Pin** KWin script. The audio bundle includes the model and a CPU build of Whisper. Its audio executable requires glibc 2.43 or newer and libstdc++ with `GLIBCXX_3.4.32`. If your distro has an older runtime, you can build the optional audio component locally using the source instructions below.
+For Picture-in-Picture, replace `brave` with `chrome`, `chromium`, `edge`, `vivaldi`, or `opera` as appropriate. Load the unpacked extension from the path printed by the installer and enable the **Desktop Video Pin** KWin script. The audio bundle includes the model and a CPU build of Whisper. Its audio executable requires glibc 2.43 or newer and libstdc++ with `GLIBCXX_3.4.32`. If your distro has an older runtime, you can build the optional audio component locally using the source instructions below.
 
 ## Build from source
 
@@ -40,7 +50,7 @@ For Picture-in-Picture, load the unpacked extension from the path printed by the
 
 - KDE Plasma 6 on Wayland, with Plasma's MPRIS and browser integration components and the LayerShellQt QML module. Tested with Plasma 6.8 and Qt 6.12.
 - A C++17 compiler, CMake, and the Qt 6 Core, GUI, QML, and D-Bus development files.
-- Brave with Plasma Integration for YouTube playback metadata, or Spotify for desktop playback.
+- A supported browser with Plasma Integration for YouTube playback metadata, or Spotify for desktop playback.
 - For optional local audio sync, Python 3, `pactl`, and `parec` with PulseAudio or PipeWire's PulseAudio compatibility service. The audio installer also uses `curl`, `tar`, and `sha256sum`.
 
 ### Install
@@ -61,17 +71,17 @@ The installer builds the native Qt helper and installs the widget under `${XDG_D
 
 This builds the Whisper CLI and installs an English model of about 57 MiB. Reload Plasma after installing it. Play a song with timed lyrics and turn on **Lyrics**. Use **Stop** to cancel a capture or toggle **Automatically sync lyrics from audio** in the widget's right-click menu.
 
-### Enable Brave Picture-in-Picture
+### Enable Picture-in-Picture on Chromium browsers
 
 ```bash
-./scripts/install.sh --brave-video-pin
+./scripts/install.sh --video-pin brave
 ```
 
-Open `brave://extensions`, enable **Developer mode**, and choose **Load unpacked**. Select the extension directory printed by the installer. If you already have a copy of **Desktop Video Pin** loaded, replace it with this copy. In KDE System Settings, enable the **Desktop Video Pin** KWin script for window placement. The **Pin video** button uses Brave's media player when the page provides a video.
+Replace `brave` with your Chromium browser’s installer name. Open its extensions page, enable **Developer mode**, and choose **Load unpacked**. Select the extension directory printed by the installer. If you already have a copy of **Desktop Video Pin** loaded, replace it with this copy. In KDE System Settings, enable the **Desktop Video Pin** KWin script for window placement. The **Pin video** button uses the selected browser when the page provides a video. In Firefox, use the browser’s built-in Picture-in-Picture control.
 
 ## Privacy and timing
 
-Enabling **Lyrics** sends track metadata to [LRCLIB](https://lrclib.net/docs). For YouTube, the widget fetches the public watch page to read its music credits. The Brave extension connects to a local helper and uses Brave's debugger permission to open Picture-in-Picture on the requested YouTube tab.
+Enabling **Lyrics** sends track metadata to [LRCLIB](https://lrclib.net/docs). For YouTube, the widget fetches the public watch page to read its music credits. The Chromium extension connects to a local helper and uses the browser’s debugger permission to open Picture-in-Picture on the requested YouTube tab.
 
 Audio sync captures 12 seconds from the selected app's playback stream. It doesn't use the microphone or upload audio. The temporary sample and transcript are discarded after the attempt. Music with loud effects, dialogue, or repeated vocals may need manual alignment.
 
@@ -81,7 +91,7 @@ Audio sync captures 12 seconds from the selected app's playback stream. It doesn
 | --- | --- |
 | `plasmoid/` | QML widget, lyric timing, YouTube credits, and native Qt screen and audio helpers |
 | `audio-sync/` | Local playback capture, transcription bridge, and lyric alignment |
-| `browser-pin/` | Brave extension and D-Bus native messaging host |
+| `browser-pin/` | Chromium extension and D-Bus native messaging host |
 | `kwin/` | Companion KWin scripts for pinned windows |
 | `scripts/` | Build and per-user installation scripts |
 

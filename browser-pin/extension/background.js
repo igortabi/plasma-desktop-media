@@ -20,7 +20,7 @@ async function pin(address) {
     const tabs = (await chrome.tabs.query({})).filter(tab => videoId(tab.url) === id);
     tabs.sort((a, b) => +b.audible - +a.audible || +b.active - +a.active);
     const tab = tabs[0];
-    if (!tab) throw new Error("The current YouTube video is not open in Brave.");
+    if (!tab) throw new Error("The current YouTube video is not open in this browser.");
     const target = {tabId: tab.id};
     await chrome.debugger.attach(target, "1.3");
     try {

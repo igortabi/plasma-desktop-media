@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PlasmaDesktopMedia VERSION 1.0 LANGUAGES CXX)
+project(PlasmaDesktopMedia VERSION 1.1.0 LANGUAGES CXX)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml DBus)
 set(CMAKE_AUTOMOC ON)

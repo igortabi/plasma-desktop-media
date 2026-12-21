@@ -1,16 +1,38 @@
-const pinned = new Set();
+const pinned = new Map();
 
-function report() {
-    callDBus("local.DesktopVideoPin", "/VideoPin", "local.DesktopVideoPin",
-             "setPictureInPictureOpen", pinned.size > 0);
+function browserId(window) {
+    const name = (window.desktopFileName ?? "") + " " + (window.resourceClass ?? "");
+    const patterns = [
+        ["firefox", /\b(?:firefox|librewolf|waterfox)\b/i],
+        ["edge", /\b(?:microsoft[ -]edge|msedge)\b/i],
+        ["vivaldi", /\bvivaldi\b/i],
+        ["opera", /\bopera\b/i],
+        ["brave", /\bbrave\b/i],
+        ["chromium", /\bchromium\b/i],
+        ["chrome", /\b(?:google[ -])?chrome\b/i]
+    ];
+    return patterns.find(([, pattern]) => pattern.test(name))?.[0] ?? "";
+}
+
+function report(browser) {
+    if (!browser || browser === "firefox")
+        return;
+
+    const open = Array.from(pinned.values()).includes(browser);
+    callDBus("local.DesktopVideoPin." + browser, "/VideoPin", "local.DesktopVideoPin",
+             "setPictureInPictureOpen", open);
+    if (browser === "brave")
+        callDBus("local.DesktopVideoPin", "/VideoPin", "local.DesktopVideoPin",
+                 "setPictureInPictureOpen", open);
 }
 
 function check(window) {
-    const brave = /brave/i.test((window.desktopFileName ?? "") + " " + (window.resourceClass ?? ""));
-    if (!brave || !/^picture.in.picture$/i.test(window.caption))
+    const browser = browserId(window);
+    if (!browser || !/^picture.in.picture$/i.test(window.caption))
         return;
+
     if (!pinned.has(window)) {
-        pinned.add(window);
+        pinned.set(window, browser);
         window.keepAbove = true;
 
         const game = workspace.windowList().find(candidate =>
@@ -23,7 +45,7 @@ function check(window) {
         if (game?.active) {
             workspace.activeWindow = window;
         }
-        report();
+        report(browser);
     }
 }
 
@@ -34,7 +56,7 @@ function watch(window) {
 workspace.windowList().forEach(watch);
 workspace.windowAdded.connect(watch);
 workspace.windowRemoved.connect(window => {
+    const browser = pinned.get(window);
     if (pinned.delete(window))
-        report();
+        report(browser);
 });
-report();

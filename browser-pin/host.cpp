@@ -16,6 +16,11 @@
 #include <unistd.h>
 
 namespace {
+const auto browserIntegration = QStringLiteral("org.mpris.MediaPlayer2.plasma-browser-integration");
+const QRegularExpression browserServicePattern(
+    QStringLiteral("^org\\.mpris\\.MediaPlayer2\\.plasma-browser-integration(?:-[0-9]+)?$"));
+
+
 QString videoId(const QUrl &url)
 {
     const QString host = url.host();
@@ -56,11 +61,21 @@ public:
 public slots:
     bool pinVideo(const QString &address)
     {
+        return pinBrowserVideo(address, browserIntegration);
+    }
+
+    bool pinBrowserVideo(const QString &address, const QString &playerService)
+    {
+        if (!browserServicePattern.match(playerService).hasMatch()) {
+            return false;
+        }
         const QString id = videoId(QUrl(address));
         if (id.isEmpty() || !forward(address)) {
             return false;
         }
         following = true;
+        sourceService = playerService;
+        ++sourceGeneration;
         lastVideo = id;
         if (!pictureOpen)
             closeGrace.start(6000);
@@ -95,18 +110,19 @@ private:
             return;
 
         auto message = QDBusMessage::createMethodCall(
-            QStringLiteral("org.mpris.MediaPlayer2.plasma-browser-integration"),
+            sourceService,
             QStringLiteral("/org/mpris/MediaPlayer2"),
             QStringLiteral("org.freedesktop.DBus.Properties"),
             QStringLiteral("GetAll"));
         message << QStringLiteral("org.mpris.MediaPlayer2.Player");
         auto watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message, 1500), this);
         requestPending = true;
-        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+        const auto generation = sourceGeneration;
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, generation] {
             const QDBusPendingReply<QVariantMap> reply = *watcher;
             watcher->deleteLater();
             requestPending = false;
-            if (reply.isError() || !following || !pictureOpen)
+            if (reply.isError() || !following || !pictureOpen || generation != sourceGeneration)
                 return;
             const auto properties = reply.value();
             if (properties.value(QStringLiteral("PlaybackStatus")).toString() != QStringLiteral("Playing"))
@@ -128,6 +144,8 @@ private:
     QTimer poll;
     QTimer closeGrace;
     QString lastVideo;
+    QString sourceService = browserIntegration;
+    quint64 sourceGeneration = 0;
     bool following = false;
     bool pictureOpen = false;
     bool requestPending = false;
@@ -136,10 +154,21 @@ private:
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
+    QString serviceName = QStringLiteral("local.DesktopVideoPin");
+    const auto args = app.arguments();
+    if (args.size() >= 3 && args[1] == QStringLiteral("--browser")) {
+        const QStringList supported{QStringLiteral("brave"), QStringLiteral("chrome"), QStringLiteral("chromium"),
+                                    QStringLiteral("edge"), QStringLiteral("vivaldi"), QStringLiteral("opera")};
+        if (!supported.contains(args[2])) {
+            return 2;
+        }
+        serviceName += QLatin1Char('.') + args[2];
+    }
+
     VideoPin bridge;
     auto bus = QDBusConnection::sessionBus();
     if (!bus.registerObject(QStringLiteral("/VideoPin"), &bridge, QDBusConnection::ExportAllSlots)
-        || !bus.registerService(QStringLiteral("local.DesktopVideoPin"))) {
+        || !bus.registerService(serviceName)) {
         return 1;
     }
     QSocketNotifier input(STDIN_FILENO, QSocketNotifier::Read);

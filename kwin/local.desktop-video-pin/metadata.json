@@ -3,7 +3,7 @@
     "KPlugin": {
         "Id": "local.desktop-video-pin",
         "Name": "Desktop Video Pin",
-        "Description": "Keep pinned Brave video windows above other windows and track when they close",
+        "Description": "Keep pinned browser video windows above other windows and track when they close",
         "Version": "1.0"
     },
     "X-Plasma-API": "javascript",

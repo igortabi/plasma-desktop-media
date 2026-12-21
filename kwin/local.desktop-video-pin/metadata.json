@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "local.desktop-video-pin",
+        "Name": "Desktop Video Pin",
+        "Description": "Keep pinned Brave video windows above other windows and track when they close",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

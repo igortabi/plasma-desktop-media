@@ -1,0 +1,62 @@
+# Plasma Desktop Media
+
+Desktop Media is a KDE Plasma 6 widget for Spotify and YouTube playback on Linux. It can pin playback controls above fullscreen windows, show scrolling karaoke lyrics, and sync those lyrics to the audio playing in Brave or Spotify.
+
+## Features
+
+- Pin the controls, drag them from a blank area, and drop them on either monitor. Drag the bottom-left corner to resize. The widget remembers its placement and size.
+- Enable lyrics from LRCLIB. The player highlights and scrolls the active line. It uses word timestamps when available and labels estimated word timing.
+- On YouTube, use the video's music credits to find the song. Choose a song if the video credits several tracks. Named timestamps in the description can sync a song to the video. Shorter edits may use estimated timing until audio sync finds a match.
+- Use **Audio sync** to match a short playback sample to the loaded lyrics. With automatic sync enabled, the widget listens once per new song and periodically rechecks regular YouTube videos for cuts and tempo changes. **Sync lyrics** lets you align the timing manually by selecting the line you hear.
+- With the optional Brave extension, **Pin video** opens the playing YouTube video in Picture-in-Picture. For a YouTube Music track with a **Video** mode, switch to that mode before pinning.
+
+## Requirements
+
+- KDE Plasma 6 on Wayland, with Plasma's MPRIS and browser integration components and the LayerShellQt QML module. Tested with Plasma 6.8 and Qt 6.12.
+- A C++17 compiler, CMake, and the Qt 6 Core, GUI, QML, and D-Bus development files.
+- Brave with Plasma Integration for YouTube playback metadata, or Spotify for desktop playback.
+- For optional local audio sync, Python 3, `pactl`, and `parec` with PulseAudio or PipeWire's PulseAudio compatibility service. The audio installer also uses `curl`, `tar`, and `sha256sum`.
+
+## Install
+
+```bash
+git clone https://github.com/igortabi/plasma-desktop-media.git
+cd plasma-desktop-media
+./scripts/install.sh
+```
+
+The installer builds the native Qt helper and installs the widget under `${XDG_DATA_HOME:-$HOME/.local/share}`. Log out and back in if Plasma hasn't picked up the installation. Then use **Enter Edit Mode → Add Widgets** and add **Desktop Media** to the desktop.
+
+### Enable local audio sync
+
+```bash
+./scripts/install-audio-sync.sh
+```
+
+This builds the Whisper CLI and installs an English model of about 57 MiB. Reload Plasma after installing it. Play a song with timed lyrics and turn on **Lyrics**. Use **Stop** to cancel a capture or toggle **Automatically sync lyrics from audio** in the widget's right-click menu.
+
+### Enable Brave Picture-in-Picture
+
+```bash
+./scripts/install.sh --brave-video-pin
+```
+
+Open `brave://extensions`, enable **Developer mode**, and choose **Load unpacked**. Select the extension directory printed by the installer. If you already have a copy of **Desktop Video Pin** loaded, replace it with this copy. In KDE System Settings, enable the **Desktop Video Pin** KWin script for window placement. The **Pin video** button uses Brave's media player when the page provides a video.
+
+## Privacy and timing
+
+Enabling **Lyrics** sends track metadata to [LRCLIB](https://lrclib.net/docs). For YouTube, the widget fetches the public watch page to read its music credits. The Brave extension connects to a local helper and uses Brave's debugger permission to open Picture-in-Picture on the requested YouTube tab.
+
+Audio sync captures 12 seconds from the selected app's playback stream. It doesn't use the microphone or upload audio. The temporary sample and transcript are discarded after the attempt. Music with loud effects, dialogue, or repeated vocals may need manual alignment.
+
+## Source layout
+
+| Directory | Contents |
+| --- | --- |
+| `plasmoid/` | QML widget, lyric timing, YouTube credits, and native Qt screen and audio helpers |
+| `audio-sync/` | Local playback capture, transcription bridge, and lyric alignment |
+| `browser-pin/` | Brave extension and D-Bus native messaging host |
+| `kwin/` | Companion KWin scripts for pinned windows |
+| `scripts/` | Build and per-user installation scripts |
+
+The repository includes the js-yaml distribution and its license. The separate audio installer fetches [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and its model from upstream.

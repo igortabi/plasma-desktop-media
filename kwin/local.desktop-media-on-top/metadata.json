@@ -1,0 +1,11 @@
+{
+  "KPackageStructure": "KWin/Script",
+  "KPlugin": {
+    "Id": "local.desktop-media-on-top",
+    "Name": "Keep Desktop Media on Top",
+    "Description": "Keep the floating media controls above other windows",
+    "Version": "1.0"
+  },
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js"
+}

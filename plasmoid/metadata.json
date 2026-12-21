@@ -1,0 +1,11 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Id": "local.desktop-media",
+    "Name": "Desktop Media",
+    "Description": "Playback and volume controls for Spotify and browser media",
+    "Icon": "multimedia-player",
+    "Version": "1.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

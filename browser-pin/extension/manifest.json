@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Desktop Video Pin",
+  "version": "1.0",
+  "description": "Open the YouTube video selected in KDE Desktop Media in Picture-in-Picture.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAojbHyal05X8BtD7A9aq+fQ5cKVHo0ZCzWb22JywzG20i3Y5Z0RCGfqCMvp/ZNBclssjg7rUHZRyGaXC3/1SxHLzem4UbmXe5geB2IPEgDyf8B2zQyYTwpwTKWWcQnzmHMpGSj7MCdys1FuU5j7yq2REtVvKtSzf/MCZeXPjePzI7fV30bNmKcmR6YnXtawvmu/KHtfhLBT/vatca1gwtbHsmCa3qn742i6IEtT5YWizThe1MJ94BY/BTtIvrp6M+Gf+AWpjAr+Pl8D9POh4MEMip5UubvnlXBi6fuzhVUWIblN6b2J3aZX6RbgA5FcisYgdLhNYeM0Cz7XIGUQVLzwIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "debugger",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://youtube.com/*",
+    "https://www.youtube.com/*",
+    "https://m.youtube.com/*",
+    "https://music.youtube.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}

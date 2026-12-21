@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+    <kcfgfile name=""/>
+    <group name="General">
+        <entry name="pinnedControls" type="Bool">
+            <label>Keep the media controls above other windows</label>
+            <default>false</default>
+        </entry>
+        <entry name="pinnedWidth" type="Int">
+            <label>Width of the pinned media controls</label>
+            <default>0</default>
+        </entry>
+        <entry name="pinnedHeight" type="Int">
+            <label>Height of the pinned media controls</label>
+            <default>0</default>
+        </entry>
+        <entry name="showLyrics" type="Bool">
+            <label>Show lyrics from LRCLIB</label>
+            <default>false</default>
+        </entry>
+        <entry name="automaticAudioSync" type="Bool">
+            <label>Automatically sync timed lyrics to app playback audio</label>
+            <default>true</default>
+        </entry>
+        <entry name="pinnedTopMargin" type="Int">
+            <label>Position of the pinned media controls from the top of the screen</label>
+            <default>24</default>
+        </entry>
+        <entry name="pinnedRightMargin" type="Int">
+            <label>Position of the pinned media controls from the right of the screen</label>
+            <default>24</default>
+        </entry>
+        <entry name="pinnedOutput" type="String">
+            <label>Monitor used by the pinned media controls</label>
+            <default></default>
+        </entry>
+    </group>
+</kcfg>

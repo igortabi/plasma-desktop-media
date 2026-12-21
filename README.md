@@ -22,6 +22,20 @@ Customize the widget from **Configure Desktop Media → Appearance**. You can ch
 
 The prebuilt widget is for x86_64 Linux running **KDE Plasma on Wayland** with Qt 6.8 or newer and LayerShellQt 6.6 or newer. To check your session, run `echo "$XDG_SESSION_TYPE"`. If it reports `x11`, log out and choose **Plasma (Wayland)** on the login screen. The release was tested on CachyOS with Plasma 6.8.4 and Qt 6.12.1.
 
+### One-command install
+
+On Arch Linux, CachyOS, Fedora KDE 44 or newer with DNF, or Kubuntu 26.04 or newer, run this from a terminal as your regular user. It requires `curl` and an existing KDE Plasma desktop.
+
+```bash
+installer=$(curl -fsSL https://raw.githubusercontent.com/igortabi/plasma-desktop-media/main/scripts/install-widget.sh) && bash -c "$installer"
+```
+
+The [installer](scripts/install-widget.sh) detects your distro, verifies the latest release against its published checksum, installs the required system packages with `sudo`, and installs or upgrades the widget for your user. On Arch and CachyOS, pacman performs a full system upgrade if dependencies are missing.
+
+Once it finishes, open **Add Widgets** and add **Desktop Media**. For YouTube, follow [Connect your browser](#3-connect-your-browser) to install the browser extension. Video pinning and local audio sync are available under [Optional companions](#optional-companions).
+
+The steps below are also available for manual installation.
+
 ### 1. Install system packages
 
 Use the commands for your distro. The `plasma-browser-integration` package is needed for browser playback. If you only use the Spotify desktop app, you can omit it.

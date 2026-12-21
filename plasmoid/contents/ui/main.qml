@@ -551,15 +551,15 @@ PlasmoidItem {
 
         function selectPlayer(): void {
             let newest = null;
-            let pausedVideo = null;
+            let paused = null;
             for (let i = 0; i < sessions.count; ++i) {
                 const session = sessions.objectAt(i);
                 if (session?.playing && (!newest || session.started > newest.started))
                     newest = session;
-                if (session?.pausedVideo && (!pausedVideo || session.started > pausedVideo.started))
-                    pausedVideo = session;
+                if (session?.paused && (!paused || session.started > paused.started))
+                    paused = session;
             }
-            player = (newest ?? pausedVideo)?.container ?? null;
+            player = (newest ?? paused)?.container ?? null;
         }
         readonly property string browserId: BrowserSupport.browserId(player?.identity, player?.desktopEntry)
         readonly property bool isSpotify: /spotify/i.test((player?.identity ?? "") + " " + (player?.desktopEntry ?? ""))
@@ -700,13 +700,13 @@ PlasmoidItem {
                 readonly property bool youtubePlayer: !!BrowserSupport.browserId(container?.identity, container?.desktopEntry)
                     && card.isYouTubeUrl(card.browserSessions[container?.kdePid]?.url ?? "")
                 readonly property bool supportedPlayer: /spotify/i.test(playerName) || youtubePlayer
-                readonly property bool pausedVideo: !isMultiplexer && youtubePlayer
+                readonly property bool paused: !isMultiplexer && supportedPlayer
                     && container?.playbackStatus === Mpris.PlaybackStatus.Paused
                 readonly property bool playing: !isMultiplexer && supportedPlayer &&
                     container?.playbackStatus === Mpris.PlaybackStatus.Playing
                 property int started: 0
 
-                onPausedVideoChanged: Qt.callLater(card.selectPlayer)
+                onPausedChanged: Qt.callLater(card.selectPlayer)
                 onPlayingChanged: {
                     if (playing)
                         started = ++card.playbackSequence;
@@ -1045,10 +1045,17 @@ PlasmoidItem {
                         onClicked: card.player?.Previous()
                     }
                     QQC.ToolButton {
-                        icon.name: "media-playback-pause"
-                        Accessible.name: "Pause"
-                        enabled: card.player?.canPause ?? false
-                        onClicked: card.player?.Pause()
+                        readonly property bool playing: card.player?.playbackStatus === Mpris.PlaybackStatus.Playing
+
+                        icon.name: playing ? "media-playback-pause" : "media-playback-start"
+                        Accessible.name: playing ? "Pause" : "Play"
+                        enabled: playing ? (card.player?.canPause ?? false) : (card.player?.canPlay ?? false)
+                        onClicked: {
+                            if (playing)
+                                card.player?.Pause();
+                            else
+                                card.player?.Play();
+                        }
                     }
                     QQC.ToolButton {
                         icon.name: "media-skip-forward"

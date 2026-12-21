@@ -10,14 +10,40 @@ Desktop Media is a KDE Plasma 6 widget for Spotify and YouTube playback on Linux
 - Use **Audio sync** to match a short playback sample to the loaded lyrics. With automatic sync enabled, the widget listens once per new song and periodically rechecks regular YouTube videos for cuts and tempo changes. **Sync lyrics** lets you align the timing manually by selecting the line you hear.
 - With the optional Brave extension, **Pin video** opens the playing YouTube video in Picture-in-Picture. For a YouTube Music track with a **Video** mode, switch to that mode before pinning.
 
-## Requirements
+## Install from a download
+
+Download [the prebuilt widget](https://github.com/igortabi/plasma-desktop-media/releases/latest/download/plasma-desktop-media-linux-x86_64.plasmoid) for Linux x86_64. In Plasma, open **Add Widgets → Get New Widgets → Install Widget From Local File**, select the `.plasmoid`, and add **Desktop Media** to the desktop.
+
+You can also install from a terminal:
+
+```bash
+kpackagetool6 --type Plasma/Applet --install ./plasma-desktop-media-linux-x86_64.plasmoid
+```
+
+For an existing installation, use `--upgrade`. If Plasma still has an older copy loaded, log out and back in. The binary widget targets Qt 6.8 or newer and requires Plasma 6 on Wayland with its LayerShellQt QML module. The package was tested on Plasma 6.8.4 with Qt 6.12.1.
+
+### Optional prebuilt companions
+
+Download and extract [the companion bundle](https://github.com/igortabi/plasma-desktop-media/releases/latest/download/plasma-desktop-media-companions-linux-x86_64.tar.gz), then run the installer for the features you want:
+
+```bash
+cd plasma-desktop-media-companions
+./install.sh --brave-video-pin
+./install.sh --audio-sync
+```
+
+For Picture-in-Picture, load the unpacked extension from the path printed by the installer and enable the **Desktop Video Pin** KWin script. The audio bundle includes the model and a CPU build of Whisper. Its audio executable requires glibc 2.43 or newer and libstdc++ with `GLIBCXX_3.4.32`. If your distro has an older runtime, you can build the optional audio component locally using the source instructions below.
+
+## Build from source
+
+### Requirements
 
 - KDE Plasma 6 on Wayland, with Plasma's MPRIS and browser integration components and the LayerShellQt QML module. Tested with Plasma 6.8 and Qt 6.12.
 - A C++17 compiler, CMake, and the Qt 6 Core, GUI, QML, and D-Bus development files.
 - Brave with Plasma Integration for YouTube playback metadata, or Spotify for desktop playback.
 - For optional local audio sync, Python 3, `pactl`, and `parec` with PulseAudio or PipeWire's PulseAudio compatibility service. The audio installer also uses `curl`, `tar`, and `sha256sum`.
 
-## Install
+### Install
 
 ```bash
 git clone https://github.com/igortabi/plasma-desktop-media.git
